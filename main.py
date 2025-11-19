@@ -3,6 +3,7 @@ import logging
 import sys
 from os import getenv
 from dotenv import load_dotenv
+from model import get_toxicity
 
 from aiogram import Bot, Dispatcher, html
 from aiogram.client.default import DefaultBotProperties
@@ -16,7 +17,6 @@ load_dotenv()
 TOKEN = getenv("BOT_TOKEN")
 
 # All handlers should be attached to the Router (or Dispatcher)
-
 dp = Dispatcher()
 
 
@@ -40,12 +40,7 @@ async def echo_handler(message: Message) -> None:
 
     By default, message handler will handle all message types (like a text, photo, sticker etc.)
     """
-    try:
-        # Send a copy of the received message
-        await message.send_copy(chat_id=message.chat.id)
-    except TypeError:
-        # But not all the types is supported to be copied so need to handle it
-        await message.answer("Nice try!")
+    await message.answer(f"Your message rating is {get_toxicity(message.text)[1]}")
 
 
 async def main() -> None:
