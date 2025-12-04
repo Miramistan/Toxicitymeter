@@ -27,6 +27,12 @@ dp = Dispatcher()
 
 toxicity_threshold = 0.8
 
+class ToxicMessageCallbackFactory(CallbackData, prefix="fabtoxmes"):
+    message_id: int
+    chat_id: int
+    action: str
+    duration: Optional[int] = None
+
 @dp.message(CommandStart())
 async def command_start_handler(message: Message) -> None:
     """
