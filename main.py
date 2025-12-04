@@ -5,6 +5,7 @@ from os import getenv
 from typing import Optional
 
 from aiogram.filters.callback_data import CallbackData
+from aiogram.utils.keyboard import InlineKeyboardBuilder
 from dotenv import load_dotenv
 from model import get_toxicity
 
@@ -32,6 +33,27 @@ class ToxicMessageCallbackFactory(CallbackData, prefix="fabtoxmes"):
     chat_id: int
     action: str
     duration: Optional[int] = None
+
+def get_keyboard_fab(message_id: int, chat_id: int):
+    builder = InlineKeyboardBuilder()
+
+    builder.button(
+        text="Удалить", callback_data=ToxicMessageCallbackFactory(message_id=message_id,
+                                                                  chat_id=chat_id,
+                                                                  action="delete")
+    )
+    builder.button(
+        text="Замутить на час", callback_data=ToxicMessageCallbackFactory(message_id=message_id,
+                                                                  chat_id=chat_id,
+                                                                  action="mute",
+                                                                  duration=1)
+    )
+    builder.button(
+        text="Забанить", callback_data=ToxicMessageCallbackFactory(message_id=message_id,
+                                                                  chat_id=chat_id,
+                                                                  action="ban")
+    )
+    return builder.as_markup()
 
 @dp.message(CommandStart())
 async def command_start_handler(message: Message) -> None:
