@@ -2,6 +2,9 @@ import asyncio
 import logging
 import sys
 from os import getenv
+from typing import Optional
+
+from aiogram.filters.callback_data import CallbackData
 from dotenv import load_dotenv
 from model import get_toxicity
 
@@ -16,9 +19,13 @@ load_dotenv()
 # Bot token can be obtained via https://t.me/BotFather
 TOKEN = getenv("BOT_TOKEN")
 
+# Initialize Bot instance with default bot properties which will be passed to all API calls
+bot = Bot(token=TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+
 # All handlers should be attached to the Router (or Dispatcher)
 dp = Dispatcher()
 
+toxicity_threshold = 0.8
 
 @dp.message(CommandStart())
 async def command_start_handler(message: Message) -> None:
@@ -40,12 +47,12 @@ async def echo_handler(message: Message) -> None:
 
     By default, message handler will handle all message types (like a text, photo, sticker etc.)
     """
-    await message.answer(f"Your message rating is {get_toxicity(message.text)[1]}")
+    if get_toxicity(message.text)[1] > toxicity_threshold:
+        await bot.forward_message(chat_id=829800034, from_chat_id=message.chat.id, message_id=message.message_id)
+        await bot.send_message(chat_id=829800034, text=f"Your message rating is {get_toxicity(message.text)[1]}")
 
 
 async def main() -> None:
-    # Initialize Bot instance with default bot properties which will be passed to all API calls
-    bot = Bot(token=TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 
     # And the run events dispatching
     await dp.start_polling(bot)
