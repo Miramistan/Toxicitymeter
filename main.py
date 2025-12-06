@@ -81,11 +81,16 @@ async def echo_handler(message: Message) -> None:
 
     By default, message handler will handle all message types (like a text, photo, sticker etc.)
     """
+
+    admins = await bot.get_chat_administrators(message.chat_id)
+    admin_ids = [member.user.id for member in admins]
+
     if get_toxicity(message.text)[1] > toxicity_threshold:
-        await bot.forward_message(chat_id=829800034, from_chat_id=message.chat.id, message_id=message.message_id)
-        await bot.send_message(chat_id=829800034, text=f"Your message rating is {get_toxicity(message.text)[1]}",
-                               reply_markup=get_keyboard_fab(message_id=message.message_id, chat_id=message.chat.id,
-                                                             user_id=message.from_user.id))
+        for admin_id in admin_ids:
+            await bot.forward_message(chat_id=admin_id, from_chat_id=message.chat.id, message_id=message.message_id)
+            await bot.send_message(chat_id=admin_id, text=f"Your message rating is {get_toxicity(message.text)[1]}",
+                                   reply_markup=get_keyboard_fab(message_id=message.message_id, chat_id=message.chat.id,
+                                                                 user_id=message.from_user.id))
 
 @dp.callback_query(ToxicMessageCallbackFactory.filter())
 async def callbacks_toxic_message_action_fab(
