@@ -5,9 +5,6 @@ PATH = 's-nlp/russian_toxicity_classifier'
 tokenizer = AutoTokenizer.from_pretrained(PATH)
 model = AutoModelForSequenceClassification.from_pretrained(PATH)
 
-# if torch.cuda.is_available():
-#     model.cuda()
-
 model.to(torch.device("cpu"))
 
 

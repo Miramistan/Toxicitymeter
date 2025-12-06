@@ -3,18 +3,21 @@ import logging
 import sys
 from os import getenv
 from typing import Optional
-from datetime import datetime, date, time, timedelta
+from datetime import datetime, timedelta
+
+from sympy.abc import theta
+
+from ThresholdManager import ThresholdManager
 
 from aiogram.filters.callback_data import CallbackData
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from dotenv import load_dotenv
 from model import get_toxicity
 
-from aiogram import F
 from aiogram import Bot, Dispatcher, html
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.filters import CommandStart
+from aiogram.filters import CommandStart, Command, BaseFilter
 from aiogram.types import Message, CallbackQuery, ChatPermissions, InlineKeyboardButton
 
 load_dotenv()
@@ -28,7 +31,12 @@ bot = Bot(token=TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 # All handlers should be attached to the Router (or Dispatcher)
 dp = Dispatcher()
 
-toxicity_threshold = 0.8
+threshold_manager = ThresholdManager("chat_threshold.csv")
+
+class IsAdmin(BaseFilter):
+    async def __call__(self, message: Message) -> bool:
+        member = await message.bot.get_chat_member(message.chat.id, message.from_user.id)
+        return member.status in ("administrator", "creator")
 
 class ToxicMessageCallbackFactory(CallbackData, prefix="fabtoxmes"):
     message_id: int
@@ -74,18 +82,31 @@ async def command_start_handler(message: Message) -> None:
     await message.answer(f"Hello, {html.bold(message.from_user.full_name)}!")
 
 
+@dp.message(Command("change_threshold"), IsAdmin())
+async def set_threshold(message: Message) -> None:
+    parts = message.text.split()
+    if len(parts) > 1:
+        try:
+            threshold = float(parts[1])  # Первое слово после команды
+            await message.answer(f"Threshold установлен: {threshold}")
+        except ValueError:
+            await message.answer("Неверный формат числа")
+    else:
+        await message.answer("Укажите threshold: /set_threshold 0.85")
+
+
 @dp.message()
 async def echo_handler(message: Message) -> None:
-    """
-    Handler will forward receive a message back to the sender
-
-    By default, message handler will handle all message types (like a text, photo, sticker etc.)
-    """
 
     admins = await bot.get_chat_administrators(message.chat_id)
     admin_ids = [member.user.id for member in admins]
 
-    if get_toxicity(message.text)[1] > toxicity_threshold:
+    if threshold_manager.is_chat_id_exists(message.chat.id):
+        threshold = threshold_manager.get_threshold(message.chat.id)
+    else:
+        threshold = 0.8
+
+    if get_toxicity(message.text)[1] > threshold:
         for admin_id in admin_ids:
             await bot.forward_message(chat_id=admin_id, from_chat_id=message.chat.id, message_id=message.message_id)
             await bot.send_message(chat_id=admin_id, text=f"Your message rating is {get_toxicity(message.text)[1]}",

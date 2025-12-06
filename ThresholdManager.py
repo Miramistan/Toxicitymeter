@@ -34,4 +34,10 @@ class ThresholdManager:
         except IndexError:
             return None
 
+    def is_chat_id_exists(self, chat_id: int) -> bool:
+        """Проверяет, есть ли данный chat_id в базе данных"""
+
+        return chat_id in self.thresholds_dataframe
+
+
 
