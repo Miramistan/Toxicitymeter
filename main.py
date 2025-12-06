@@ -4,9 +4,6 @@ import sys
 from os import getenv
 from typing import Optional
 from datetime import datetime, timedelta
-
-from sympy.abc import theta
-
 from ThresholdManager import ThresholdManager
 
 from aiogram.filters.callback_data import CallbackData
@@ -82,12 +79,15 @@ async def command_start_handler(message: Message) -> None:
     await message.answer(f"Hello, {html.bold(message.from_user.full_name)}!")
 
 
-@dp.message(Command("change_threshold"), IsAdmin())
+@dp.message(Command("set_threshold"), IsAdmin())
 async def set_threshold(message: Message) -> None:
     parts = message.text.split()
     if len(parts) > 1:
         try:
             threshold = float(parts[1])  # Первое слово после команды
+            threshold_manager.update_threshold(message.chat.id, threshold)
+
+            logger.info(f"Обновлен threshold={threshold} для chat_id={message.chat.id}")
             await message.answer(f"Threshold установлен: {threshold}")
         except ValueError:
             await message.answer("Неверный формат числа")
@@ -98,13 +98,15 @@ async def set_threshold(message: Message) -> None:
 @dp.message()
 async def echo_handler(message: Message) -> None:
 
-    admins = await bot.get_chat_administrators(message.chat_id)
-    admin_ids = [member.user.id for member in admins]
+    admins = await bot.get_chat_administrators(message.chat.id)
+    admin_ids = [member.user.id for member in admins if not member.user.is_bot]
 
     if threshold_manager.is_chat_id_exists(message.chat.id):
         threshold = threshold_manager.get_threshold(message.chat.id)
     else:
         threshold = 0.8
+
+    logger.info(f"Проверено сообщение для chat_id={message.chat.id} и threshold={threshold}")
 
     if get_toxicity(message.text)[1] > threshold:
         for admin_id in admin_ids:
@@ -157,4 +159,5 @@ async def main() -> None:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, stream=sys.stdout)
+    logger = logging.getLogger(__name__)
     asyncio.run(main())

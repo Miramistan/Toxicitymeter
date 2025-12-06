@@ -37,7 +37,7 @@ class ThresholdManager:
     def is_chat_id_exists(self, chat_id: int) -> bool:
         """Проверяет, есть ли данный chat_id в базе данных"""
 
-        return chat_id in self.thresholds_dataframe
+        return chat_id in self.thresholds_dataframe['chat_id'].values
 
 
 
