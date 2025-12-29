@@ -31,6 +31,21 @@ async def start_hello(message: Message) -> None:
 
     await message.answer(f"Hello, {html.bold(message.from_user.full_name)}!")
 
+@dp.message(Command("set_threshold"), IsAdmin())
+async def set_threshold(message: Message) -> None:
+    parts = message.text.split()
+    if len(parts) > 1:
+        try:
+            threshold = float(parts[1])  # Первое слово после команды
+            threshold_manager.update_threshold(message.chat.id, threshold)
+
+            logger.info(f"Обновлен threshold={threshold} для chat_id={message.chat.id}")
+            await message.answer(f"Threshold установлен: {threshold}")
+        except ValueError:
+            await message.answer("Неверный формат числа")
+    else:
+        await message.answer("Укажите threshold: /set_threshold 0.85")
+
 @dp.message()
 async def echo_to_admin(message: Message) -> None:
 
@@ -87,24 +102,8 @@ async def toxic_message_actions(
         await bot.ban_chat_member(callback_data.chat_id, callback_data.user_id)
         await callback.message.edit_reply_markup(callback.inline_message_id, reply_markup=action_done_markup)
 
-@dp.message(Command("set_threshold"), IsAdmin())
-async def set_threshold(message: Message) -> None:
-    parts = message.text.split()
-    if len(parts) > 1:
-        try:
-            threshold = float(parts[1])  # Первое слово после команды
-            threshold_manager.update_threshold(message.chat.id, threshold)
-
-            logger.info(f"Обновлен threshold={threshold} для chat_id={message.chat.id}")
-            await message.answer(f"Threshold установлен: {threshold}")
-        except ValueError:
-            await message.answer("Неверный формат числа")
-    else:
-        await message.answer("Укажите threshold: /set_threshold 0.85")
-
 async def main() -> None:
 
-    # And the run events dispatching
     await dp.start_polling(bot)
 
 
